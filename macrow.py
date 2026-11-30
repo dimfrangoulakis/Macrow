@@ -4,7 +4,6 @@ import re
 import csv
 import html
 import sys
-import shutil
 import threading
 from collections import defaultdict
 from datetime import datetime
@@ -13,33 +12,13 @@ from tkinter import ttk, filedialog, messagebox
 
 from netmiko import ConnectHandler
 from netmiko.exceptions import NetmikoAuthenticationException, NetmikoTimeoutException
-from mac_vendor_lookup import MacLookup, BaseMacLookup, VendorNotFoundError
-
-__version__ = "1.0.0"
+from mac_vendor_lookup import MacLookup, VendorNotFoundError
 
 
 def resource_path(relative_path):
     """Chemin valide en script normal ET dans l'exe PyInstaller."""
     base = getattr(sys, "_MEIPASS", os.path.abspath(os.path.dirname(__file__)))
     return os.path.join(base, relative_path)
-
-
-def default_output_dir():
-    """Dossier de sortie par défaut.
-    Script Python : dossier courant. Exécutable : Documents\\MACRow
-    (le dossier de l'exe peut être en lecture seule, ex. Program Files)."""
-    if not getattr(sys, "frozen", False):
-        return "."
-    docs = os.path.join(os.path.expanduser("~"), "Documents")
-    try:
-        import ctypes
-        buf = ctypes.create_unicode_buffer(260)
-        # CSIDL_PERSONAL = 5 (suit les redirections OneDrive / profil)
-        if ctypes.windll.shell32.SHGetFolderPathW(None, 5, None, 0, buf) == 0 and buf.value:
-            docs = buf.value
-    except Exception:
-        pass
-    return os.path.join(docs, "MACRow")
 
 
 PLATFORMS = {
@@ -73,28 +52,7 @@ MAC_RE = re.compile(
     r"|^(?:[0-9a-fA-F]{4}\.){2}[0-9a-fA-F]{4}$"
 )
 
-def setup_vendor_db():
-    """Exe PyInstaller : la base OUI embarquée est copiée dans %LOCALAPPDATA%\\MACRow
-    (dossier inscriptible, conservé entre deux lancements) et devient le cache
-    utilisé par mac_vendor_lookup. La mise à jour en ligne y écrit aussi."""
-    if not getattr(sys, "frozen", False):
-        return
-    try:
-        base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
-        folder = os.path.join(base, "MACRow")
-        os.makedirs(folder, exist_ok=True)
-        target = os.path.join(folder, "mac-vendors.txt")
-        bundled = resource_path("mac-vendors.txt")
-        if os.path.exists(bundled) and (not os.path.exists(target)
-                                        or os.path.getsize(target) == 0):
-            shutil.copyfile(bundled, target)
-        BaseMacLookup.cache_path = target
-    except Exception:
-        pass  # on garde le comportement par défaut de la bibliothèque
-
-
 # Initialisation du système de lookup MAC
-setup_vendor_db()
 mac_lookup = MacLookup()
 
 
@@ -102,7 +60,7 @@ def get_vendor(mac: str) -> str:
     """Retourne le constructeur de la MAC ou 'Inconnu'."""
     try:
         return mac_lookup.lookup(mac)
-    except Exception:
+    except (VendorNotFoundError, Exception):
         return "Inconnu"
 
 
@@ -369,7 +327,7 @@ def apply_style(root):
 class App:
     def __init__(self, root):
         self.root = root
-        self.root.title(f"MACRow {__version__} - Rapport MAC Switch & Vendors")
+        self.root.title("MACRow - Rapport MAC Switch & Vendors")
         height = min(960, max(600, self.root.winfo_screenheight() - 100))
         self.root.geometry(f"820x{height}")
         self.root.minsize(760, 480)
@@ -387,7 +345,7 @@ class App:
         self.pass_var = tk.StringVar()
         self.type_var = tk.StringVar(value="aruba_osswitch")
         self.port_var = tk.StringVar(value="22")
-        self.outdir_var = tk.StringVar(value=default_output_dir())
+        self.outdir_var = tk.StringVar(value=".")
         self.secret_var = tk.BooleanVar(value=False)
         self.threshold_var = tk.StringVar(value="10")
         self.show_pass_var = tk.BooleanVar(value=False)
@@ -431,7 +389,7 @@ class App:
         txt.pack(side="left")
         tk.Label(txt, text="MACRow", bg=T.HEADER_BG, fg="#FFFFFF",
                  font=T.FONT_TITLE).pack(anchor="w")
-        tk.Label(txt, text=f"by FRANGOULAKIS Dimitri - Release {__version__}",
+        tk.Label(txt, text="by FRANGOULAKIS Dimitri - Release 1.0.1",
                  bg=T.HEADER_BG, fg=T.HEADER_SUB, font=T.FONT_SUB).pack(anchor="w")
 
         # Liseré bleu sous l'en-tête
@@ -733,21 +691,7 @@ class App:
         self._ui(messagebox.showinfo, "Terminé", "Les rapports MACRow ont été générés !")
 
 
-def enable_dpi_awareness():
-    """Évite une interface floue sur les écrans à mise à l'échelle > 100 %."""
-    if sys.platform == "win32":
-        try:
-            import ctypes
-            ctypes.windll.shcore.SetProcessDpiAwareness(1)
-        except Exception:
-            pass
-
-
 if __name__ == "__main__":
-    if "--version" in sys.argv:
-        print(__version__)
-        sys.exit(0)
-    enable_dpi_awareness()
     root = tk.Tk()
     app = App(root)
     root.mainloop()
