@@ -284,12 +284,13 @@ def apply_style(root):
     root.option_add("*TCombobox*Listbox.selectForeground", "#FFFFFF")
     root.option_add("*TCombobox*Listbox.font", T.FONT)
 
-    # Cases à cocher
+    # Cases à cocher (fond bleu pur à l'état actif, sans marque interne)
     style.configure("Card.TCheckbutton", background=T.CARD, foreground=T.TEXT, focuscolor=T.CARD)
     style.map("Card.TCheckbutton",
               background=[("active", T.CARD)],
               indicatorcolor=[("selected", T.PRIMARY), ("!selected", "#FFFFFF")],
-              indicatorbackground=[("selected", T.PRIMARY), ("!selected", "#FFFFFF")])
+              indicatorbackground=[("selected", T.PRIMARY), ("!selected", "#FFFFFF")],
+              indicatorforeground=[("selected", T.PRIMARY), ("!selected", "#FFFFFF")])
 
     # Cases à cocher larges (zone de clic confortable)
     style.configure("Big.TCheckbutton", background=T.CARD, foreground=T.TEXT,
@@ -298,7 +299,8 @@ def apply_style(root):
     style.map("Big.TCheckbutton",
               background=[("active", "#F5F5F7")],
               indicatorcolor=[("selected", T.PRIMARY), ("!selected", "#FFFFFF")],
-              indicatorbackground=[("selected", T.PRIMARY), ("!selected", "#FFFFFF")])
+              indicatorbackground=[("selected", T.PRIMARY), ("!selected", "#FFFFFF")],
+              indicatorforeground=[("selected", T.PRIMARY), ("!selected", "#FFFFFF")])
 
     # Bouton principal (bleu système Apple)
     style.configure("Primary.TButton", background=T.PRIMARY, foreground="#FFFFFF",
