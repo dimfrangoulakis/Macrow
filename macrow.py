@@ -169,55 +169,72 @@ def write_html(path, results, threshold, fields):
     parts = [
         "<!doctype html><html lang='fr'><head><meta charset='utf-8'>",
         "<title>MACRow</title><style>",
-        "body{font-family:sans-serif;margin:2rem;color:#14233A}h1,h2{color:#0B1F3A}"
-        "table{border-collapse:collapse;margin-bottom:2rem;width:100%}"
-        "th,td{border:1px solid #D5E1EF;padding:6px 10px;text-align:left}"
-        "th{background:#DCE9F7;color:#0B1F3A}.warn{background:#fff3cd}",
+        "body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',sans-serif;"
+        "max-width:1080px;margin:2.5rem auto;padding:0 1.5rem;background:#F5F5F7;color:#1D1D1F}"
+        "h1{font-size:1.75rem;font-weight:700;letter-spacing:-0.02em;margin:0 0 0.25rem}"
+        ".meta{color:#6E6E73;font-size:0.9rem;margin:0 0 2rem}"
+        ".card{background:#FFFFFF;border:1px solid #E5E5EA;border-radius:14px;"
+        "padding:1.25rem 1.5rem;margin-bottom:1.5rem}"
+        "h2{font-size:1.1rem;font-weight:600;margin:0 0 1rem;color:#1D1D1F}"
+        "table{border-collapse:collapse;width:100%;font-size:0.92rem}"
+        "th,td{border-bottom:1px solid #E5E5EA;padding:9px 12px;text-align:left;vertical-align:top}"
+        "th{color:#6E6E73;font-weight:600;font-size:0.8rem;text-transform:uppercase;letter-spacing:0.04em}"
+        "tr:last-child td{border-bottom:none}"
+        "tr.warn{background:#FFF9EB}"
+        ".mac{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:600}",
         "</style></head><body>",
-        f"<h1>MACRow - Rapport des adresses MAC par ports</h1><p>Généré le {datetime.now():%d/%m/%Y %H:%M}</p>",
+        "<h1>MACRow</h1>",
+        f"<p class='meta'>Rapport des adresses MAC par port · Généré le {datetime.now():%d/%m/%Y à %H:%M}</p>",
     ]
     for host, hostname, ports in results:
         total = sum(len(v) for v in ports.values())
-        parts.append(f"<h2>{html.escape(hostname)} ({html.escape(host)}) - {total} MAC / {len(ports)} ports</h2>")
+        parts.append("<section class='card'>")
+        parts.append(
+            f"<h2>{html.escape(hostname)} <span style='color:#6E6E73;font-weight:400'>({html.escape(host)})</span>"
+            f" · <span style='color:#007AFF'>{total} MAC</span> / {len(ports)} ports</h2>"
+        )
         parts.append(f"<table><tr><th>Port</th><th>Nb MAC</th><th>Détail ({html.escape(detail_head)})</th></tr>")
         for port, items in ports.items():
             cls = " class='warn'" if len(items) >= threshold else ""
             lines = []
             for i in items:
-                extras = " | ".join(
+                extras = " · ".join(
                     f"{labels[k]} : {html.escape(str(i[k]))}" for k in fields
                 )
-                lines.append(f"<b>{i['mac']}</b>" + (f" - <i>{extras}</i>" if extras else ""))
+                lines.append(
+                    f"<span class='mac'>{html.escape(i['mac'])}</span>"
+                    + (f" <span style='color:#6E6E73'>— {extras}</span>" if extras else "")
+                )
             macs = "<br>".join(lines)
-            parts.append(f"<tr{cls}><td>{html.escape(port)}</td><td>{len(items)}</td><td>{macs}</td></tr>")
-        parts.append("</table>")
+            parts.append(f"<tr{cls}><td><b>{html.escape(port)}</b></td><td>{len(items)}</td><td>{macs}</td></tr>")
+        parts.append("</table></section>")
     parts.append("</body></html>")
     with open(path, "w", encoding="utf-8") as f:
         f.write("\n".join(parts))
 
 
 # ---------------------------------------------------------------------------
-#  THÈME  (palette « network blue »)
+#  THÈME  (style Apple / macOS épuré)
 # ---------------------------------------------------------------------------
 class Theme:
-    PRIMARY = "#1B6FC2"        # network blue
-    PRIMARY_HOVER = "#3585D6"  # survol
-    PRIMARY_PRESSED = "#10508F"  # appui / ombre
-    HEADER_BG = "#0B1F3A"      # bleu marine profond
-    HEADER_SUB = "#A9C4E4"     # bleu pastel grisé
-    BG = "#F2F6FB"             # fond bleu très clair
-    CARD = "#FFFFFF"
-    BORDER = "#D5E1EF"
-    TEXT = "#14233A"
-    MUTED = "#5E7089"
-    DISABLED = "#B5C6DA"
-    LOG_BG = "#0E1A2B"
-    LOG_FG = "#D9E5F4"
-    OK = "#6FD6A5"             # vert menthe doux
-    ERR = "#FF9A9A"            # corail clair (erreurs : garde une teinte d'alerte)
-    WARN = "#F5C26B"           # ambre
-    INFO = "#5CC8F0"           # cyan réseau
-    READY = "#3FB984"          # voyant « Prêt »
+    PRIMARY = "#007AFF"         # bleu système Apple
+    PRIMARY_HOVER = "#0A84FF"   # survol
+    PRIMARY_PRESSED = "#005ECB" # appui
+    HEADER_BG = "#FFFFFF"       # barre supérieure claire façon macOS
+    HEADER_SUB = "#6E6E73"      # gris secondaire Apple
+    BG = "#F5F5F7"              # fond groupé macOS
+    CARD = "#FFFFFF"            # surface carte
+    BORDER = "#E5E5EA"          # séparateur fin Apple
+    TEXT = "#1D1D1F"            # noir doux Apple
+    MUTED = "#6E6E73"           # texte secondaire
+    DISABLED = "#C7C7CC"        # désactivé
+    LOG_BG = "#1C1C1E"          # console sombre discrète
+    LOG_FG = "#F2F2F7"
+    OK = "#30D158"              # vert système Apple
+    ERR = "#FF453A"             # rouge système Apple
+    WARN = "#FF9F0A"            # ambre système Apple
+    INFO = "#64D2FF"            # cyan système Apple
+    READY = "#248A3D"           # voyant « Prêt »
 
     FONT = ("Segoe UI", 10)
     FONT_BOLD = ("Segoe UI", 10, "bold")
@@ -242,21 +259,20 @@ def apply_style(root):
     style.configure("CardTitle.TLabel", background=T.CARD, foreground=T.TEXT, font=T.FONT_CARD)
     style.configure("Card.TLabel", background=T.CARD, foreground=T.TEXT)
     style.configure("Muted.TLabel", background=T.CARD, foreground=T.MUTED, font=T.FONT_SUB)
-    style.configure("Accent.TSeparator", background=T.PRIMARY)
     style.configure("Card.TSeparator", background=T.BORDER)
 
     # Champs de saisie
     style.configure("TEntry", fieldbackground="#FFFFFF", foreground=T.TEXT,
-                    bordercolor=T.BORDER, lightcolor=T.BORDER, darkcolor=T.BORDER,
-                    padding=6, insertcolor=T.TEXT)
+                    bordercolor="#D1D1D6", lightcolor="#D1D1D6", darkcolor="#D1D1D6",
+                    padding=7, insertcolor=T.TEXT)
     style.map("TEntry",
               bordercolor=[("focus", T.PRIMARY)],
               lightcolor=[("focus", T.PRIMARY)],
               darkcolor=[("focus", T.PRIMARY)])
 
     style.configure("TCombobox", fieldbackground="#FFFFFF", background="#FFFFFF",
-                    foreground=T.TEXT, bordercolor=T.BORDER, lightcolor=T.BORDER,
-                    darkcolor=T.BORDER, arrowcolor=T.MUTED, padding=6)
+                    foreground=T.TEXT, bordercolor="#D1D1D6", lightcolor="#D1D1D6",
+                    darkcolor="#D1D1D6", arrowcolor=T.MUTED, padding=7)
     style.map("TCombobox",
               bordercolor=[("focus", T.PRIMARY)],
               fieldbackground=[("readonly", "#FFFFFF")],
@@ -275,50 +291,50 @@ def apply_style(root):
               indicatorcolor=[("selected", T.PRIMARY), ("!selected", "#FFFFFF")],
               indicatorbackground=[("selected", T.PRIMARY), ("!selected", "#FFFFFF")])
 
-    # Grosses cases à cocher (zone de clic agrandie)
+    # Cases à cocher larges (zone de clic confortable)
     style.configure("Big.TCheckbutton", background=T.CARD, foreground=T.TEXT,
-                    focuscolor=T.CARD, font=("Segoe UI", 11),
-                    indicatorsize=22, indicatormargin=(2, 2, 10, 2), padding=(4, 8))
+                    focuscolor=T.CARD, font=("Segoe UI", 10),
+                    indicatorsize=20, indicatormargin=(2, 2, 10, 2), padding=(6, 7))
     style.map("Big.TCheckbutton",
-              background=[("active", "#EEF4FB")],
+              background=[("active", "#F5F5F7")],
               indicatorcolor=[("selected", T.PRIMARY), ("!selected", "#FFFFFF")],
               indicatorbackground=[("selected", T.PRIMARY), ("!selected", "#FFFFFF")])
 
-    # Bouton principal (network blue)
+    # Bouton principal (bleu système Apple)
     style.configure("Primary.TButton", background=T.PRIMARY, foreground="#FFFFFF",
                     font=T.FONT_BOLD, borderwidth=0, focusthickness=0, focuscolor=T.PRIMARY,
-                    padding=(22, 10))
+                    padding=(20, 10))
     style.map("Primary.TButton",
               background=[("disabled", T.DISABLED), ("pressed", T.PRIMARY_PRESSED),
                           ("active", T.PRIMARY_HOVER)],
               foreground=[("disabled", "#FFFFFF")])
 
-    # Bouton secondaire (contour)
+    # Bouton secondaire discret
     style.configure("Secondary.TButton", background="#FFFFFF", foreground=T.TEXT,
-                    font=T.FONT, bordercolor=T.BORDER, lightcolor="#FFFFFF",
+                    font=T.FONT, bordercolor="#D1D1D6", lightcolor="#FFFFFF",
                     darkcolor="#FFFFFF", focusthickness=0, focuscolor="#FFFFFF",
                     padding=(14, 6))
     style.map("Secondary.TButton",
-              background=[("pressed", "#DCE9F7"), ("active", "#EEF4FB")],
+              background=[("pressed", "#E5E5EA"), ("active", "#F5F5F7")],
               bordercolor=[("active", T.PRIMARY)],
-              foreground=[("active", T.PRIMARY_PRESSED)])
+              foreground=[("active", T.PRIMARY)])
 
     # Barre de progression
-    style.configure("Aruba.Horizontal.TProgressbar", troughcolor="#DCE6F2",
-                    background=T.PRIMARY, bordercolor="#DCE6F2",
-                    lightcolor=T.PRIMARY, darkcolor=T.PRIMARY, thickness=6)
+    style.configure("Apple.Horizontal.TProgressbar", troughcolor="#E5E5EA",
+                    background=T.PRIMARY, bordercolor="#E5E5EA",
+                    lightcolor=T.PRIMARY, darkcolor=T.PRIMARY, thickness=5)
 
-    # Scrollbar
-    style.configure("Vertical.TScrollbar", background="#2A4163", troughcolor=T.LOG_BG,
-                    bordercolor=T.LOG_BG, arrowcolor=T.LOG_FG, lightcolor="#2A4163",
-                    darkcolor="#2A4163")
-    style.map("Vertical.TScrollbar", background=[("active", "#38557F")])
+    # Scrollbar du journal
+    style.configure("Vertical.TScrollbar", background="#3A3A3C", troughcolor=T.LOG_BG,
+                    bordercolor=T.LOG_BG, arrowcolor=T.LOG_FG, lightcolor="#3A3A3C",
+                    darkcolor="#3A3A3C")
+    style.map("Vertical.TScrollbar", background=[("active", "#525256")])
 
-    # Scrollbar de la fenêtre principale (claire)
-    style.configure("Main.Vertical.TScrollbar", background="#B5C6DA", troughcolor=T.BG,
-                    bordercolor=T.BG, arrowcolor=T.TEXT, lightcolor="#B5C6DA",
-                    darkcolor="#B5C6DA")
-    style.map("Main.Vertical.TScrollbar", background=[("active", T.PRIMARY)])
+    # Scrollbar de la fenêtre principale
+    style.configure("Main.Vertical.TScrollbar", background="#C7C7CC", troughcolor=T.BG,
+                    bordercolor=T.BG, arrowcolor=T.MUTED, lightcolor="#C7C7CC",
+                    darkcolor="#C7C7CC")
+    style.map("Main.Vertical.TScrollbar", background=[("active", "#8E8E93")])
 
     # Barre d'état
     style.configure("Status.TLabel", background=T.BG, foreground=T.MUTED, font=T.FONT_SUB)
@@ -327,7 +343,7 @@ def apply_style(root):
 class App:
     def __init__(self, root):
         self.root = root
-        self.root.title("MACRow - Rapport MAC Switch & Vendors")
+        self.root.title("MACRow — Rapport MAC Switch & Vendors")
         height = min(960, max(600, self.root.winfo_screenheight() - 100))
         self.root.geometry(f"820x{height}")
         self.root.minsize(760, 480)
@@ -358,9 +374,9 @@ class App:
 
     # ------------------------------------------------------------------ UI
     def _card(self, parent, title, subtitle=None):
-        """Crée une carte blanche avec titre et renvoie le conteneur interne."""
+        """Crée une carte blanche épurée avec titre et renvoie le conteneur interne."""
         card = ttk.Frame(parent, style="Card.TFrame")
-        card.pack(fill="x", padx=20, pady=(0, 14))
+        card.pack(fill="x", padx=20, pady=(0, 12))
         head = ttk.Frame(card, style="CardInner.TFrame")
         head.pack(fill="x", padx=18, pady=(14, 0))
         ttk.Label(head, text=title, style="CardTitle.TLabel").pack(side="left")
@@ -377,23 +393,23 @@ class App:
         header.pack(fill="x")
 
         inner = tk.Frame(header, bg=T.HEADER_BG)
-        inner.pack(fill="x", padx=24, pady=(18, 16))
+        inner.pack(fill="x", padx=24, pady=(16, 16))
 
-        # Pastille bleue façon logo
-        badge = tk.Canvas(inner, width=64, height=44, bg=T.HEADER_BG, highlightthickness=0)
-        badge.create_rectangle(0, 0, 64, 44, fill=T.PRIMARY, outline="")
-        badge.create_text(32, 22, text="><)))>", fill="#FFFFFF", font=("Consolas", 12, "bold"))
+        # Pastille bleu système Apple
+        badge = tk.Canvas(inner, width=64, height=42, bg=T.HEADER_BG, highlightthickness=0)
+        badge.create_rectangle(2, 2, 62, 40, fill=T.PRIMARY, outline="")
+        badge.create_text(32, 21, text="><)))>", fill="#FFFFFF", font=("Consolas", 11, "bold"))
         badge.pack(side="left", padx=(0, 14))
 
         txt = tk.Frame(inner, bg=T.HEADER_BG)
         txt.pack(side="left")
-        tk.Label(txt, text="MACRow", bg=T.HEADER_BG, fg="#FFFFFF",
+        tk.Label(txt, text="MACRow", bg=T.HEADER_BG, fg=T.TEXT,
                  font=T.FONT_TITLE).pack(anchor="w")
-        tk.Label(txt, text="by FRANGOULAKIS Dimitri - Release 1.0.1",
+        tk.Label(txt, text="by FRANGOULAKIS Dimitri · Release 1.0.1",
                  bg=T.HEADER_BG, fg=T.HEADER_SUB, font=T.FONT_SUB).pack(anchor="w")
 
-        # Liseré bleu sous l'en-tête
-        tk.Frame(self.root, bg=T.PRIMARY, height=3).pack(fill="x")
+        # Liseré fin façon bordure de barre d'outils macOS
+        tk.Frame(self.root, bg=T.BORDER, height=1).pack(fill="x")
 
     def create_widgets(self):
         T = Theme
@@ -451,7 +467,7 @@ class App:
         body.columnconfigure(1, weight=1)
         ttk.Label(body, text="Seuil uplink (nb MAC)", style="Card.TLabel").grid(row=0, column=0, sticky="w", pady=6, padx=(0, 16))
         ttk.Entry(body, textvariable=self.threshold_var, width=8).grid(row=0, column=1, sticky="w", pady=6)
-        ttk.Label(body, text="Les ports au-dessus du seuil sont surlignés dans le rapport HTML",
+        ttk.Label(body, text="Ports au-dessus du seuil mis en évidence dans le rapport HTML",
                   style="Muted.TLabel").grid(row=0, column=1, sticky="e")
 
         ttk.Label(body, text="Dossier de sortie", style="Card.TLabel").grid(row=1, column=0, sticky="w", pady=6, padx=(0, 16))
@@ -474,19 +490,19 @@ class App:
         body.columnconfigure(1, weight=1)
         ttk.Checkbutton(body, text="Tout sélectionner", variable=self.all_var,
                         style="Big.TCheckbutton", command=self.toggle_all_fields
-                        ).grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 6))
+                        ).grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 4))
         for i, (key, label, _short) in enumerate(OPTIONAL_FIELDS):
             ttk.Checkbutton(body, text=label, variable=self.field_vars[key],
                             style="Big.TCheckbutton", command=self.sync_all_var
-                            ).grid(row=1 + i // 2, column=i % 2, sticky="ew", padx=(0, 12), pady=4)
+                            ).grid(row=1 + i // 2, column=i % 2, sticky="ew", padx=(0, 12), pady=3)
 
         # ---- Action
         action = tk.Frame(content, bg=T.BG)
-        action.pack(fill="x", padx=20, pady=(0, 10))
+        action.pack(fill="x", padx=20, pady=(2, 10))
         self.run_btn = ttk.Button(action, text="Générer les rapports", style="Primary.TButton",
                                   command=self.start_thread)
         self.run_btn.pack(side="left")
-        self.progress = ttk.Progressbar(action, mode="indeterminate", style="Aruba.Horizontal.TProgressbar")
+        self.progress = ttk.Progressbar(action, mode="indeterminate", style="Apple.Horizontal.TProgressbar")
         self.progress.pack(side="left", fill="x", expand=True, padx=(16, 0))
 
         # ---- Journal
@@ -503,7 +519,7 @@ class App:
         wrap.pack(fill="both", expand=True, padx=18, pady=(0, 16))
         self.log_text = tk.Text(wrap, wrap="word", height=8, bg=T.LOG_BG, fg=T.LOG_FG,
                                 insertbackground="white", font=T.FONT_MONO, relief="flat",
-                                borderwidth=0, padx=12, pady=10, selectbackground="#2C4A72")
+                                borderwidth=0, padx=12, pady=10, selectbackground="#3A3A3C")
         sb = ttk.Scrollbar(wrap, orient="vertical", command=self.log_text.yview)
         self.log_text.configure(yscrollcommand=sb.set)
         sb.pack(side="right", fill="y")
@@ -517,9 +533,9 @@ class App:
         # ---- Barre d'état
         status = tk.Frame(self.root, bg=T.BG)
         status.pack(fill="x", padx=20, pady=(0, 8), side="bottom", before=self._scroll_container)
-        self.status_dot = tk.Canvas(status, width=10, height=10, bg=T.BG, highlightthickness=0)
+        self.status_dot = tk.Canvas(status, width=9, height=9, bg=T.BG, highlightthickness=0)
         self.status_dot.pack(side="left", padx=(0, 6))
-        self._dot = self.status_dot.create_oval(1, 1, 9, 9, fill=T.PRIMARY, outline="")
+        self._dot = self.status_dot.create_oval(1, 1, 8, 8, fill=T.READY, outline="")
         ttk.Label(status, textvariable=self.status_var, style="Status.TLabel").pack(side="left")
 
         # Molette de la souris (Windows / macOS / Linux)
@@ -563,7 +579,7 @@ class App:
 
     def _set_status(self, text, color=None):
         self.status_var.set(text)
-        self.status_dot.itemconfigure(self._dot, fill=color or Theme.PRIMARY)
+        self.status_dot.itemconfigure(self._dot, fill=color or Theme.READY)
 
     def log(self, msg):
         """Thread-safe : peut être appelé depuis le thread de collecte."""
