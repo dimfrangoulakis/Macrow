@@ -407,7 +407,7 @@ class App:
         txt.pack(side="left")
         tk.Label(txt, text="MACRow", bg=T.HEADER_BG, fg=T.TEXT,
                  font=T.FONT_TITLE).pack(anchor="w")
-        tk.Label(txt, text="by FRANGOULAKIS Dimitri · Release 1.0.1",
+        tk.Label(txt, text="by FRANGOULAKIS Dimitri · Release 1.0.0",
                  bg=T.HEADER_BG, fg=T.HEADER_SUB, font=T.FONT_SUB).pack(anchor="w")
 
         # Liseré fin façon bordure de barre d'outils macOS
