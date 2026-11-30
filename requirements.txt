@@ -1,0 +1,3 @@
+netmiko
+mac-vendor-lookup
+pyinstaller

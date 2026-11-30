@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Build
+build/
+dist/
+*.exe
+*.spec
+mac-vendors.txt
+
+# Rapports générés (contiennent IP, noms de switchs, MAC)
+macrow_*.csv
+macrow_*.html
+
+# Secrets / divers
+.env
+*.log
+*.pem
+*.key
